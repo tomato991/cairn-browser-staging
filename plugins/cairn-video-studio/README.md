@@ -55,6 +55,10 @@ Flags:
 
 `cairn-video-studio` is published in the official Cairn Featured Marketplace catalog ([`plugins/marketplace.json`](../marketplace.json), collection `cairn-cinema-studio-trio`) as an opt-in featured studio plugin (`distribution: "marketplace_featured"`, `bundledInDeb: false`). Core `cairn` ships pre-installed inside the Cairn Browser `.deb` (`distribution: "default_preinstalled"`, `bundledInDeb: true`), while `cairn-3d-studio` and `cairn-video-studio` remain decoupled marketplace plugins that add Blender/CSG 3D, MiniMax-H3 FL2VA directing, and HyperFrames/FFmpeg video MCP servers on demand.
 
+## License and distribution boundary
+
+`video_render_remotion` defaults to `engine=remotion` and requires explicit `engine=zerochrome` opt-in. ZeroChrome is never bundled in this plugin. Remotion's organization-size eligibility and ZeroChrome's custom No-Anthropic / No-Claude license must be reviewed before any production distribution. See [the independent compliance review](../../docs/remotion-render-compliance.md).
+
 ## Testing
 
 ```bash
