@@ -42,6 +42,7 @@ Flags:
 - `CAIRN_VIDEO_REMOTION_BIN`: Optional executable used for the default Remotion renderer and fallbacks.
 - `CAIRN_VIDEO_ZEROCHROME_BIN`: Optional executable used only for explicit `engine=zerochrome` renders.
 - `CAIRN_VIDEO_ZEROCHROME_ROOT`: Optional ZeroChrome checkout root (defaults to `<exportRoot>/zerochrome`).
+- `CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK`: Required value `1` before any `engine=zerochrome` render. This is an explicit user acknowledgment of ZeroChrome's custom No-Anthropic / No-Claude license; it is never set automatically.
 
 ## Zero-Shell Security Contract
 
@@ -57,7 +58,7 @@ Flags:
 
 ## License and distribution boundary
 
-`video_render_remotion` defaults to `engine=remotion` and requires explicit `engine=zerochrome` opt-in. ZeroChrome is never bundled in this plugin. Remotion's organization-size eligibility and ZeroChrome's custom No-Anthropic / No-Claude license must be reviewed before any production distribution. See [the independent compliance review](../../docs/remotion-render-compliance.md).
+`video_render_remotion` defaults to `engine=remotion` and requires explicit `engine=zerochrome` opt-in plus `CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK=1`. ZeroChrome is never bundled in this plugin. Remotion's organization-size eligibility and ZeroChrome's custom No-Anthropic / No-Claude license must be reviewed before any production distribution. See [the independent compliance review](../../docs/remotion-render-compliance.md).
 
 ## Testing
 

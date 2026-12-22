@@ -29,7 +29,7 @@ Therefore:
 The adapter may be considered for human review because it:
 
 - contains no ZeroChrome code, weights, binaries, or model artifacts;
-- defaults to `engine=remotion` and requires explicit `engine=zerochrome` opt-in;
+- defaults to `engine=remotion` and requires explicit `engine=zerochrome` opt-in plus an explicit license acknowledgment;
 - records the actual engine and fallback reason;
 - does not claim bit-parity;
 - supports external engine paths instead of embedding an engine.
@@ -56,9 +56,10 @@ The parity report's whitelist was updated only for the explicitly installed offi
 
 1. Keep ZeroChrome opt-in and external to the package.
 2. Never bundle ZeroChrome code, weights, binaries, or model artifacts in a general multi-model default distribution.
-3. Preserve license texts and document Remotion's organization-size eligibility.
-4. Pin commits and lockfiles, and rerun this audit on every engine or dependency update.
-5. Do not publish the adapter to the main repository without human license review of these conditions.
+3. Require an explicit `CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK=1` acknowledgment before every ZeroChrome render, and never set it automatically.
+4. Preserve license texts and document Remotion's organization-size eligibility.
+5. Pin commits and lockfiles, and rerun this audit on every engine or dependency update.
+6. Do not publish the adapter to the main repository without human license review of these conditions.
 
 ## Final verdict
 

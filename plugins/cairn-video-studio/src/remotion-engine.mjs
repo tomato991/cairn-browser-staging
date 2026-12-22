@@ -202,6 +202,14 @@ export async function renderWithFallback(
       throw new RangeError("Engine must be remotion or zerochrome");
     if (!["balanced", "exact"].includes(report.fidelity))
       throw new RangeError("Fidelity must be balanced or exact");
+    if (
+      report.engine === "zerochrome" &&
+      env.CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK !== "1"
+    ) {
+      throw new Error(
+        "ZEROCHROME_LICENSE_ACK_REQUIRED: ZeroChrome has a custom No-Anthropic / No-Claude license. Review the license and set CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK=1 only when your use is permitted.",
+      );
+    }
     const entry = resolveSafeExportPath(exportRoot, args.entry, {
       allowedExtensions: new Set([".tsx"]),
     });

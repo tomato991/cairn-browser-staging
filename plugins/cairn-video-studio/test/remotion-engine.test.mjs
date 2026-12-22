@@ -57,7 +57,7 @@ test("balanced mode returns ZeroChrome with a fidelity warning", async () => {
   const { exportRoot, entry } = makeFixture();
   const report = await renderWithFallback(
     { ...args("Signal.tsx"), engine: "zerochrome", fidelity: "balanced" },
-    { exportRoot, execFileImpl: mockCli() },
+    { exportRoot, env: { CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK: "1" }, execFileImpl: mockCli() },
   );
   assert.equal(report.status, "success");
   assert.equal(report.engine, "zerochrome");
@@ -73,7 +73,7 @@ test("unsupported transition falls back to Remotion with a reason", async () => 
   assert.equal(findUnsupportedTransition(relief), "blur-slide");
   const report = await renderWithFallback(
     { ...args("Relief.tsx"), engine: "zerochrome" },
-    { exportRoot, execFileImpl: mockCli() },
+    { exportRoot, env: { CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK: "1" }, execFileImpl: mockCli() },
   );
   assert.equal(report.status, "fallback");
   assert.equal(report.engine, "remotion");
@@ -85,7 +85,7 @@ test("exact mode rejects decoded-frame mismatch", async () => {
   const { exportRoot } = makeFixture();
   const report = await renderWithFallback(
     { ...args("Signal.tsx"), engine: "zerochrome", fidelity: "exact" },
-    { exportRoot, execFileImpl: mockCli() },
+    { exportRoot, env: { CAIRN_VIDEO_ZEROCHROME_LICENSE_ACK: "1" }, execFileImpl: mockCli() },
   );
   assert.equal(report.status, "fallback");
   assert.equal(report.fallback_reason, "EXACT_FIDELITY_MISMATCH");
@@ -137,5 +137,25 @@ test("validation failure never reports success or publishes output", async () =>
   assert.equal(report.status, "error");
   assert.equal(report.exit_code, 1);
   assert.equal(fs.existsSync(path.join(exportRoot, "out.mp4")), false);
+  fs.rmSync(exportRoot, { recursive: true, force: true });
+});
+
+test("ZeroChrome requires an explicit license acknowledgment before invoking the CLI", async () => {
+  const { exportRoot } = makeFixture();
+  let invoked = false;
+  const report = await renderWithFallback(
+    { ...args("Signal.tsx"), engine: "zerochrome" },
+    {
+      exportRoot,
+      execFileImpl: async () => {
+        invoked = true;
+        return { stdout: "", stderr: "" };
+      },
+    },
+  );
+  assert.equal(report.status, "error");
+  assert.equal(report.exit_code, 1);
+  assert.match(report.error, /ZEROCHROME_LICENSE_ACK_REQUIRED/);
+  assert.equal(invoked, false);
   fs.rmSync(exportRoot, { recursive: true, force: true });
 });
