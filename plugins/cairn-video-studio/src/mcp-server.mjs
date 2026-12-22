@@ -226,8 +226,16 @@ export const MCP_TOOLS = [
         entry: { type: "string", minLength: 1 },
         comp: { type: "string", minLength: 1 },
         output: { type: "string", minLength: 1 },
-        engine: { type: "string", enum: ["remotion", "zerochrome"], default: "remotion" },
-        fidelity: { type: "string", enum: ["balanced", "exact"], default: "balanced" },
+        engine: {
+          type: "string",
+          enum: ["remotion", "zerochrome"],
+          default: "remotion",
+        },
+        fidelity: {
+          type: "string",
+          enum: ["balanced", "exact"],
+          default: "balanced",
+        },
         codec: { type: "string", minLength: 1 },
         props: { type: "object" },
         frame: { type: "integer", minimum: 0 },

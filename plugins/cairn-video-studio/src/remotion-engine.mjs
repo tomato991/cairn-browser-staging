@@ -23,7 +23,10 @@ export const MISSING_TRANSITIONS = Object.freeze([
 ]);
 
 function sha256(filePath) {
-  return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+  return crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(filePath))
+    .digest("hex");
 }
 
 function run(tool, args, { env, execFileImpl, cwd, timeoutMs }) {
@@ -40,16 +43,24 @@ function remotionEntry(entry, exportRoot) {
     path.dirname(entry),
     `${path.basename(entry, ".tsx")}Entry.tsx`,
   );
-  return resolveSafeExportPath(exportRoot, path.relative(fs.realpathSync(exportRoot), candidate), {
-    allowedExtensions: new Set([".tsx"]),
-  });
+  return resolveSafeExportPath(
+    exportRoot,
+    path.relative(fs.realpathSync(exportRoot), candidate),
+    {
+      allowedExtensions: new Set([".tsx"]),
+    },
+  );
 }
 
 function renderZero(entry, comp, output, args, context) {
   const cliArgs = ["preview", entry, output, "--comp", comp];
   if (args.frame !== undefined) cliArgs.push("--frame", String(args.frame));
-  if (args.props !== undefined) cliArgs.push("--props", JSON.stringify(args.props));
-  return run("zerochrome", cliArgs, { ...context, cwd: zeroRoot(context.exportRoot, context.env) });
+  if (args.props !== undefined)
+    cliArgs.push("--props", JSON.stringify(args.props));
+  return run("zerochrome", cliArgs, {
+    ...context,
+    cwd: zeroRoot(context.exportRoot, context.env),
+  });
 }
 
 function renderRemotion(entry, comp, output, args, context) {
@@ -61,16 +72,29 @@ function renderRemotion(entry, comp, output, args, context) {
   ];
   if (!output.endsWith(".png")) cliArgs.push("--codec", args.codec ?? "h264");
   if (args.frame !== undefined) cliArgs.push("--frame", String(args.frame));
-  if (args.props !== undefined) cliArgs.push("--props", JSON.stringify(args.props));
-  return run("remotion", cliArgs, { ...context, cwd: zeroRoot(context.exportRoot, context.env) });
+  if (args.props !== undefined)
+    cliArgs.push("--props", JSON.stringify(args.props));
+  return run("remotion", cliArgs, {
+    ...context,
+    cwd: zeroRoot(context.exportRoot, context.env),
+  });
 }
 
 async function ffprobe(output, context) {
-  const result = await run("ffprobe", [
-    "-v", "error", "-count_frames", "-show_entries",
-    "format=duration,size:stream=codec_name,width,height,nb_frames,nb_read_frames,r_frame_rate",
-    "-of", "json", output,
-  ], { ...context, timeoutMs: 30_000 });
+  const result = await run(
+    "ffprobe",
+    [
+      "-v",
+      "error",
+      "-count_frames",
+      "-show_entries",
+      "format=duration,size:stream=codec_name,width,height,nb_frames,nb_read_frames,r_frame_rate",
+      "-of",
+      "json",
+      output,
+    ],
+    { ...context, timeoutMs: 30_000 },
+  );
   return JSON.parse(result.stdout);
 }
 
@@ -83,17 +107,35 @@ async function decodeCheck(output, context) {
 
 async function frameHash(output, tempDir, context) {
   const hashFile = path.join(tempDir, `${path.basename(output)}.framemd5`);
-  await run("ffmpeg", ["-v", "error", "-i", output, "-f", "framemd5", hashFile], {
-    ...context,
-    timeoutMs: 120_000,
-  });
+  await run(
+    "ffmpeg",
+    ["-v", "error", "-i", output, "-f", "framemd5", hashFile],
+    {
+      ...context,
+      timeoutMs: 120_000,
+    },
+  );
   return sha256(hashFile);
 }
 
 async function ssim(zeroOutput, remotionOutput, context) {
-  const result = await run("ffmpeg", [
-    "-v", "info", "-i", zeroOutput, "-i", remotionOutput, "-lavfi", "ssim", "-f", "null", "-",
-  ], { ...context, timeoutMs: 120_000 });
+  const result = await run(
+    "ffmpeg",
+    [
+      "-v",
+      "info",
+      "-i",
+      zeroOutput,
+      "-i",
+      remotionOutput,
+      "-lavfi",
+      "ssim",
+      "-f",
+      "null",
+      "-",
+    ],
+    { ...context, timeoutMs: 120_000 },
+  );
   const match = /All:([0-9.]+)/.exec(result.stdout + result.stderr);
   if (!match) throw new Error("Unable to parse SSIM output");
   return Number(match[1]);
@@ -114,7 +156,8 @@ async function validateOutput(output, args, context) {
   }
   if (args.frames !== undefined && !output.endsWith(".png")) {
     const count = Number(stream.nb_read_frames ?? stream.nb_frames);
-    if (count !== args.frames) throw new Error(`Frame count mismatch: ${count} != ${args.frames}`);
+    if (count !== args.frames)
+      throw new Error(`Frame count mismatch: ${count} != ${args.frames}`);
   }
   if (args.duration !== undefined && !output.endsWith(".png")) {
     if (Math.abs(Number(metadata.format.duration) - args.duration) > 0.001) {
@@ -126,10 +169,17 @@ async function validateOutput(output, args, context) {
 
 export function findUnsupportedTransition(entry) {
   const text = fs.readFileSync(entry, "utf8");
-  return MISSING_TRANSITIONS.find((name) => text.includes(`@remotion/transitions/${name}`)) ?? null;
+  return (
+    MISSING_TRANSITIONS.find((name) =>
+      text.includes(`@remotion/transitions/${name}`),
+    ) ?? null
+  );
 }
 
-export async function renderWithFallback(args, { exportRoot, env = process.env, execFileImpl } = {}) {
+export async function renderWithFallback(
+  args,
+  { exportRoot, env = process.env, execFileImpl } = {},
+) {
   const started = performance.now();
   const report = {
     status: "error",
@@ -148,11 +198,20 @@ export async function renderWithFallback(args, { exportRoot, env = process.env, 
   const context = { exportRoot, env, execFileImpl };
   let tempDir = null;
   try {
-    if (!["remotion", "zerochrome"].includes(report.engine)) throw new RangeError("Engine must be remotion or zerochrome");
-    if (!["balanced", "exact"].includes(report.fidelity)) throw new RangeError("Fidelity must be balanced or exact");
-    const entry = resolveSafeExportPath(exportRoot, args.entry, { allowedExtensions: new Set([".tsx"]) });
+    if (!["remotion", "zerochrome"].includes(report.engine))
+      throw new RangeError("Engine must be remotion or zerochrome");
+    if (!["balanced", "exact"].includes(report.fidelity))
+      throw new RangeError("Fidelity must be balanced or exact");
+    const entry = resolveSafeExportPath(exportRoot, args.entry, {
+      allowedExtensions: new Set([".tsx"]),
+    });
     const output = resolveSafeExportPath(exportRoot, args.output);
-    if (args.props !== undefined && (args.props === null || typeof args.props !== "object" || Array.isArray(args.props))) {
+    if (
+      args.props !== undefined &&
+      (args.props === null ||
+        typeof args.props !== "object" ||
+        Array.isArray(args.props))
+    ) {
       throw new TypeError("Props must be a JSON object");
     }
     const timeoutMs = args.timeoutMs ?? 120_000;
@@ -163,7 +222,8 @@ export async function renderWithFallback(args, { exportRoot, env = process.env, 
     report.input_sha256 = sha256(entry);
     report.fonts = Array.isArray(args.fonts) ? [...args.fonts] : [];
     for (const font of report.fonts) {
-      if (font.startsWith("/") && !fs.existsSync(font)) report.warnings.push(`FONT_FILE_MISSING:${font}`);
+      if (font.startsWith("/") && !fs.existsSync(font))
+        report.warnings.push(`FONT_FILE_MISSING:${font}`);
     }
 
     if (report.engine === "zerochrome") {
@@ -172,7 +232,10 @@ export async function renderWithFallback(args, { exportRoot, env = process.env, 
     }
     tempDir = fs.mkdtempSync(path.join(exportRoot, ".render-tmp-"));
     const zeroOutput = path.join(tempDir, `zerochrome${path.extname(output)}`);
-    const remotionOutput = path.join(tempDir, `remotion${path.extname(output)}`);
+    const remotionOutput = path.join(
+      tempDir,
+      `remotion${path.extname(output)}`,
+    );
     let actualEngine = report.engine;
 
     if (actualEngine === "remotion") {
@@ -185,13 +248,18 @@ export async function renderWithFallback(args, { exportRoot, env = process.env, 
           frameHash(zeroOutput, tempDir, context),
           frameHash(remotionOutput, tempDir, context),
         ]);
-        report.visual = { decoded_frame_hashes_equal: zeroHash === remotionHash };
-        if (zeroHash !== remotionHash) report.fallback_reason = "EXACT_FIDELITY_MISMATCH";
+        report.visual = {
+          decoded_frame_hashes_equal: zeroHash === remotionHash,
+        };
+        if (zeroHash !== remotionHash)
+          report.fallback_reason = "EXACT_FIDELITY_MISMATCH";
       } else if (output.endsWith(".mp4")) {
         const score = await ssim(zeroOutput, remotionOutput, context);
         report.visual = { ssim: score };
-        if (score < 0.97) report.fallback_reason = "BALANCED_VISUAL_GATE_FAILED";
-        else if (score < 1) report.warnings.push("VISUAL_FIDELITY_NOT_BIT_EXACT");
+        if (score < 0.97)
+          report.fallback_reason = "BALANCED_VISUAL_GATE_FAILED";
+        else if (score < 1)
+          report.warnings.push("VISUAL_FIDELITY_NOT_BIT_EXACT");
       }
     }
 
@@ -202,7 +270,8 @@ export async function renderWithFallback(args, { exportRoot, env = process.env, 
     } else {
       report.status = "success";
     }
-    const actualOutput = actualEngine === "zerochrome" ? zeroOutput : remotionOutput;
+    const actualOutput =
+      actualEngine === "zerochrome" ? zeroOutput : remotionOutput;
     report.engine = actualEngine;
     report.engine_version = actualEngine === "zerochrome" ? "main" : "4.0.551";
     report.ffprobe = await validateOutput(actualOutput, args, context);
